@@ -82,15 +82,23 @@ def login(session: requests.Session, username: str, password: str) -> str:
     return r2.text
 
 
-def session_is_valid(session: requests.Session, username: str) -> bool:
+def _landing_if_valid(session: requests.Session, username: str) -> str | None:
+    """Return the landing-page body if the session is still authenticated,
+    otherwise None."""
     try:
         resp = session.get(SERVICE_URL, allow_redirects=False, timeout=30)
     except requests.RequestException:
-        return False
+        return None
     if resp.status_code in (301, 302, 303, 307, 308):
-        return False
+        return None
     text = resp.text
-    return username in text or username.upper() in text.upper()
+    if username in text or username.upper() in text.upper():
+        return text
+    return None
+
+
+def session_is_valid(session: requests.Session, username: str) -> bool:
+    return _landing_if_valid(session, username) is not None
 
 
 def load_cached_cookies(session_file: Path) -> list[dict]:
@@ -132,9 +140,10 @@ def authenticated_session(username: str, password: str, session_file: Path) -> t
             path=cookie.get("path", "/"),
         )
 
-    if session.cookies and session_is_valid(session, username):
-        resp = session.get(SERVICE_URL, timeout=30)
-        return session, resp.text
+    if session.cookies:
+        body = _landing_if_valid(session, username)
+        if body is not None:
+            return session, body
 
     body = login(session, username, password)
     save_cookies(session, session_file)

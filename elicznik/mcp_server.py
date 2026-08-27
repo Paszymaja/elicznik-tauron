@@ -1,5 +1,6 @@
 import datetime
 import json
+import time
 
 from .api import ElicznikApi, METRICS
 from .config import Config
@@ -17,11 +18,17 @@ mcp = MCPServer("elicznik")
 
 _config = Config()
 _api: ElicznikApi | None = None
+_api_built_at: float = 0.0
+
+# Re-validate the cached session at most this often so a long-running server
+# re-authenticates transparently after the portal session expires.
+_SESSION_MAX_AGE_SECONDS = 30 * 60
 
 
 def _get_api() -> ElicznikApi:
-    global _api
-    if _api is not None:
+    global _api, _api_built_at
+    now = time.monotonic()
+    if _api is not None and (now - _api_built_at) < _SESSION_MAX_AGE_SECONDS:
         return _api
     if not _config.username or not _config.password:
         raise RuntimeError(
@@ -37,6 +44,7 @@ def _get_api() -> ElicznikApi:
     _api = ElicznikApi(session)
     if _config.site:
         _api.select_meter(_config.site)
+    _api_built_at = now
     return _api
 
 

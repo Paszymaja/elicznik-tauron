@@ -5,10 +5,12 @@ from requests.cookies import RequestsCookieJar
 from elicznik import session as session_mod
 from elicznik.session import (
     LoginError,
+    _landing_if_valid,
     authenticated_session,
     load_cached_cookies,
     login,
     save_cookies,
+    session_is_valid,
 )
 
 
@@ -146,7 +148,7 @@ def test_authenticated_session_reuses_valid_cookies(tmp_path, monkeypatch):
     ]))
 
     monkeypatch.setattr(
-        session_mod, "session_is_valid", lambda s, u: True
+        session_mod, "_landing_if_valid", lambda s, u: "welcome alice"
     )
     s = FakeSession([FakeResponse(text="welcome alice")])
     s.cookies = RequestsCookieJar()
@@ -156,3 +158,23 @@ def test_authenticated_session_reuses_valid_cookies(tmp_path, monkeypatch):
     assert body == "welcome alice"
     assert s.posted == []
     assert sess.cookies.get("PHPSESSID") == "abc"
+
+
+def test_landing_if_valid_ok():
+    s = FakeSession([FakeResponse(text="welcome alice", status_code=200)])
+    assert _landing_if_valid(s, "alice") == "welcome alice"
+
+
+def test_landing_if_valid_redirect_is_invalid():
+    s = FakeSession([FakeResponse(text="", status_code=302)])
+    assert _landing_if_valid(s, "alice") is None
+
+
+def test_landing_if_valid_username_missing():
+    s = FakeSession([FakeResponse(text="no user here", status_code=200)])
+    assert _landing_if_valid(s, "alice") is None
+
+
+def test_session_is_valid():
+    s = FakeSession([FakeResponse(text="hello alice", status_code=200)])
+    assert session_is_valid(s, "alice") is True

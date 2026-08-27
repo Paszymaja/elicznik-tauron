@@ -5,9 +5,11 @@ import io
 import json
 import sys
 
+import requests
+
 from .api import ElicznikApi, METRICS
 from .config import Config
-from .session import authenticated_session
+from .session import LoginError, authenticated_session
 
 RESOLUTIONS = ["hour", "day", "month", "year"]
 
@@ -43,8 +45,12 @@ def _cmd_energy(cfg: Config, args) -> int:
     api = _client(cfg)
     _type, field = METRICS[args.metric]
     points = api.readings(args.start, args.end, resolution=args.resolution)
+    date_only = args.resolution != "hour"
     rows = [
-        (p["timestamp"], p[field])
+        (
+            p["timestamp"].date().isoformat() if date_only else p["timestamp"].isoformat(),
+            p[field],
+        )
         for p in points
         if p.get(field) is not None
     ]
@@ -62,7 +68,7 @@ def _cmd_readings(cfg: Config, args) -> int:
 def _emit(rows, fmt: str) -> None:
     if fmt == "json":
         print(json.dumps(
-            [{"timestamp": ts.isoformat(), "value": v} for ts, v in rows],
+            [{"timestamp": ts, "value": v} for ts, v in rows],
             ensure_ascii=False,
             indent=2,
         ))
@@ -72,7 +78,7 @@ def _emit(rows, fmt: str) -> None:
         w = csv.writer(out)
         w.writerow(["timestamp", "value"])
         for ts, v in rows:
-            w.writerow([ts.isoformat(), v])
+            w.writerow([ts, v])
         print(out.getvalue(), end="")
         return
     width = max((len(str(ts)) for ts, _ in rows), default=0)
@@ -115,12 +121,16 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     cfg = Config()
 
-    if args.command == "meters":
-        return _cmd_meters(cfg, args)
-    if args.command == "energy":
-        return _cmd_energy(cfg, args)
-    if args.command == "readings":
-        return _cmd_readings(cfg, args)
+    try:
+        if args.command == "meters":
+            return _cmd_meters(cfg, args)
+        if args.command == "energy":
+            return _cmd_energy(cfg, args)
+        if args.command == "readings":
+            return _cmd_readings(cfg, args)
+    except (LoginError, requests.RequestException) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     parser.error(f"unknown command: {args.command}")
     return 1
 

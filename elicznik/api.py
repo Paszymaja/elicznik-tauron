@@ -15,8 +15,6 @@ CSV_API = f"{SERVICE_URL}/energia/do/dane"
 
 TIMEOUT = 30
 
-COLUMNS = ["consum", "oze", "netto", "netto_oze"]
-
 # Friendly metric name -> (chart API type, normalized field)
 METRICS = {
     "consumption": ("consum", "consumption"),
@@ -180,11 +178,15 @@ def _parse_csv_timestamp(data: str, hour: bool) -> datetime.datetime:
 def _pivot(rows: list[dict], hour: bool) -> dict[datetime.datetime, dict]:
     points: dict[datetime.datetime, dict] = {}
     for row in rows:
-        rodzaj = row.get("Rodzaj", "").split(" [", 1)[0]
+        rodzaj = (row.get("Rodzaj") or "").split(" [", 1)[0]
         field = RODZAJ_MAP.get(rodzaj)
         if field is None:
             continue
-        ts = _parse_csv_timestamp(row.get("Data", ""), hour)
+        data = row.get("Data") or ""
+        try:
+            ts = _parse_csv_timestamp(data, hour)
+        except (ValueError, IndexError):
+            continue
         if ts not in points:
             points[ts] = {
                 "timestamp": ts,

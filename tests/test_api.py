@@ -175,3 +175,14 @@ def test_aggregate_year():
 def test_pivot_ignores_unknown_rodzaj():
     rows = [{"Data": "2026-08-24", "Wartość": "1,0", "Rodzaj": "coś [kWh]"}]
     assert _pivot(rows, hour=False) == {}
+
+
+def test_pivot_skips_malformed_data():
+    rows = [
+        {"Data": "garbage", "Wartość": "1,0", "Rodzaj": "pobór [kWh]"},
+        {"Data": "2026-08-24", "Wartość": "2,0", "Rodzaj": "pobór [kWh]"},
+    ]
+    points = _pivot(rows, hour=False)
+    assert len(points) == 1
+    ts = list(points)[0]
+    assert points[ts]["consumption"] == 2.0
