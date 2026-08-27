@@ -97,6 +97,7 @@ def main(argv=None) -> int:
         prog="elicznik",
         description="Fetch energy data from Tauron eLicznik.",
     )
+    parser.add_argument("--site", help="metering point id (overrides ELICZNIK_SITE)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("meters", help="list available metering points")
@@ -120,6 +121,8 @@ def main(argv=None) -> int:
 
     args = parser.parse_args(argv)
     cfg = Config()
+    if args.site:
+        cfg.site = args.site
 
     try:
         if args.command == "meters":
@@ -128,7 +131,7 @@ def main(argv=None) -> int:
             return _cmd_energy(cfg, args)
         if args.command == "readings":
             return _cmd_readings(cfg, args)
-    except (LoginError, requests.RequestException) as exc:
+    except (LoginError, requests.RequestException, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     parser.error(f"unknown command: {args.command}")

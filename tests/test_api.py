@@ -186,3 +186,23 @@ def test_pivot_skips_malformed_data():
     assert len(points) == 1
     ts = list(points)[0]
     assert points[ts]["consumption"] == 2.0
+
+
+def test_readings_rejects_unknown_resolution():
+    api = ElicznikApi(FakeSession())
+    try:
+        api.readings(datetime.date(2026, 8, 1), datetime.date(2026, 8, 2), resolution="foo")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_readings_rejects_start_after_end():
+    api = ElicznikApi(FakeSession())
+    try:
+        api.readings(datetime.date(2026, 8, 2), datetime.date(2026, 8, 1))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")

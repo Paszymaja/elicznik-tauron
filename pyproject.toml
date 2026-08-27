@@ -1,11 +1,30 @@
 [project]
 name = "elicznik-tauron"
-version = "1.0.0"
+version = "1.0.1"
+description = "Unofficial CLI and MCP server for the Tauron eLicznik energy portal"
+readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "Paszymaja" },
+]
+keywords = ["elicznik", "tauron", "energy", "mcp", "cli"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Home Automation",
+    "Topic :: Utilities",
+]
 dependencies = [
     "requests>=2.32.0",
     "python-dotenv>=1.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Paszymaja/elicznik-tauron"
+Repository = "https://github.com/Paszymaja/elicznik-tauron"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.0.0"]

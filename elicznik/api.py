@@ -33,6 +33,8 @@ RODZAJ_MAP = {
 
 FIELDS = ["consumption", "generation", "net_consumption", "net_generation"]
 
+RESOLUTIONS = ("hour", "day", "month", "year")
+
 Meter = namedtuple("Meter", "meter_id name meter_type")
 
 
@@ -128,6 +130,11 @@ class ElicznikApi:
         of dicts: {"timestamp", "consumption", "generation", "net_consumption",
         "net_generation", "zone"} (zone only present for hourly data). Missing
         values are None."""
+        if resolution not in RESOLUTIONS:
+            raise ValueError(f"Unknown resolution {resolution!r}. Use one of {RESOLUTIONS}.")
+        if start > end:
+            raise ValueError(f"start date ({start}) must not be after end date ({end}).")
+
         if resolution == "hour":
             raw = self.export_csv(start, end, resolution="godzin")
             points = _pivot(raw, hour=True)

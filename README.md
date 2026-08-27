@@ -159,6 +159,7 @@ uv run pytest
   workaround (see `session.py`).
 - Hourly CSV timestamps label the *ending* hour; the client normalizes them to
   start-of-hour timestamps matching the chart API convention.
+- Timestamps are in local time (Europe/Warsaw), without a timezone offset.
 
 ## License
 

@@ -44,6 +44,12 @@ LOGIN_FORM_HTML = (
     'method="post"></form></html>'
 )
 
+LOGIN_FORM_HTML_ACTION_FIRST = (
+    '<html><form action="https://logowanie.tauron-dystrybucja.pl/'
+    'realms/ext/login-actions/authenticate?session_code=xyz&amp;execution=2" '
+    'id="kc-form-login" method="post"></form></html>'
+)
+
 
 def test_login_extracts_form_and_posts_credentials():
     s = FakeSession([
@@ -56,6 +62,18 @@ def test_login_extracts_form_and_posts_credentials():
     assert url == ("https://logowanie.tauron-dystrybucja.pl/realms/ext/"
                    "login-actions/authenticate?session_code=abc&execution=1")
     assert data == {"username": "alice", "password": "secret", "credentialId": ""}
+
+
+def test_login_form_action_before_id():
+    s = FakeSession([
+        FakeResponse(text=LOGIN_FORM_HTML_ACTION_FIRST),
+        FakeResponse(text="welcome alice"),
+    ])
+    body = login(s, "alice", "secret")
+    assert body == "welcome alice"
+    url, data = s.posted[0]
+    assert url == ("https://logowanie.tauron-dystrybucja.pl/realms/ext/"
+                   "login-actions/authenticate?session_code=xyz&execution=2")
 
 
 def test_login_missing_form_raises():

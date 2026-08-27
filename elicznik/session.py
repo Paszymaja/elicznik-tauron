@@ -6,6 +6,8 @@ from pathlib import Path
 import requests
 from urllib3 import poolmanager
 
+from ._version import __version__
+
 LOGIN_URL = "https://logowanie.tauron-dystrybucja.pl/login"
 SERVICE_URL = "https://elicznik.tauron-dystrybucja.pl"
 BLOCK_URL = "https://elicznik.tauron-dystrybucja.pl/blokada"
@@ -43,7 +45,7 @@ def _build_session() -> requests.Session:
         {
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "pl",
-            "User-Agent": "elicznik-tauron/0.1 (+https://github.com/Paszymaja/elicznik-tauron)",
+            "User-Agent": f"elicznik-tauron/{__version__} (+https://github.com/Paszymaja/elicznik-tauron)",
         }
     )
     return session
@@ -58,14 +60,15 @@ def login(session: requests.Session, username: str, password: str) -> str:
         timeout=30,
     )
 
-    form_match = re.search(
-        r'<form[^>]+id="kc-form-login"[^>]+action="([^"]+)"',
-        r1.text,
-    )
+    form_match = re.search(r'<form[^>]*id="kc-form-login"[^>]*>', r1.text)
     if form_match is None:
         raise LoginError("Keycloak login form not found (service changed?).")
 
-    form_action = form_match.group(1).replace("&amp;", "&")
+    action_match = re.search(r'action="([^"]+)"', form_match.group(0))
+    if action_match is None:
+        raise LoginError("Keycloak login form has no action URL (service changed?).")
+
+    form_action = action_match.group(1).replace("&amp;", "&")
 
     r2 = session.post(
         form_action,

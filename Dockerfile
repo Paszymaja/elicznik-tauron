@@ -2,6 +2,9 @@
 
 FROM python:3.13-slim
 
+# Run as an unprivileged user.
+RUN useradd --create-home --shell /usr/sbin/nologin --uid 10001 appuser
+
 WORKDIR /app
 
 # Install the package (with the MCP extra) from source.
@@ -16,6 +19,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+USER appuser
 
 # Default to the CLI. Run the MCP server with:
 #   docker run -i --rm -e ELICZNIK_USERNAME -e ELICZNIK_PASSWORD \
