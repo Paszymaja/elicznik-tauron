@@ -121,8 +121,13 @@ def save_cookies(session: requests.Session, session_file: Path) -> None:
     ]
     if not cookies:
         return
-    with open(session_file, "w") as f:
-        json.dump(cookies, f, indent=2)
+    try:
+        with open(session_file, "w") as f:
+            json.dump(cookies, f, indent=2)
+    except OSError:
+        # Session caching is best-effort (e.g. read-only containers); a failed
+        # write must not break an otherwise successful login.
+        pass
 
 
 def authenticated_session(username: str, password: str, session_file: Path) -> tuple[requests.Session, str]:

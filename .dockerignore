@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+.env
+.env.example
+.vscode
+.pytest_cache
+__pycache__
+*.pyc
+dist
+build
+*.egg-info
+elicznik_session.json
+tests
+.github
+Dockerfile
+.dockerignore

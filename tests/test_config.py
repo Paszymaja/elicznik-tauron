@@ -1,8 +1,15 @@
+from pathlib import Path
+
 from elicznik.config import Config
 
 
 def test_session_file_relative_to_project_root(tmp_path):
     assert Config(project_root=tmp_path).session_file == tmp_path / "elicznik_session.json"
+
+
+def test_session_file_env_override(tmp_path, monkeypatch):
+    monkeypatch.setenv("ELICZNIK_SESSION_FILE", "/tmp/my-session.json")
+    assert Config(project_root=tmp_path).session_file == Path("/tmp/my-session.json")
 
 
 def test_reads_credentials_from_env(tmp_path, monkeypatch):

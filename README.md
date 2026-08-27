@@ -115,6 +115,36 @@ Add to `claude_desktop_config.json`:
 The server reads credentials from `.env` in the project directory (or from
 `ELICZNIK_USERNAME` / `ELICZNIK_PASSWORD` environment variables).
 
+## Docker
+
+A container image is published to the GitHub Container Registry
+(`ghcr.io/paszymaja/elicznik-tauron`). Credentials are read from the
+`ELICZNIK_USERNAME` / `ELICZNIK_PASSWORD` environment variables (no `.env`
+needed); the session cache is written to `/tmp` (ephemeral).
+
+```bash
+# CLI
+docker run --rm \
+  -e ELICZNIK_USERNAME -e ELICZNIK_PASSWORD \
+  ghcr.io/paszymaja/elicznik-tauron:latest meters
+
+docker run --rm \
+  -e ELICZNIK_USERNAME -e ELICZNIK_PASSWORD \
+  ghcr.io/paszymaja/elicznik-tauron:latest \
+  energy --metric consumption --resolution day --from 2026-08-01 --to 2026-08-26
+
+# MCP server over stdio (note the -i flag for stdin)
+docker run -i --rm \
+  -e ELICZNIK_USERNAME -e ELICZNIK_PASSWORD \
+  ghcr.io/paszymaja/elicznik-tauron:latest mcp
+```
+
+To build the image locally:
+
+```bash
+docker build -t elicznik-tauron .
+```
+
 ## Development
 
 ```bash

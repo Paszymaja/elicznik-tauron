@@ -27,6 +27,9 @@ class Config:
 
     @property
     def session_file(self) -> Path:
+        env = os.environ.get("ELICZNIK_SESSION_FILE")
+        if env:
+            return Path(env).expanduser()
         return self.project_root / "elicznik_session.json"
 
     def require_credentials(self) -> None:
