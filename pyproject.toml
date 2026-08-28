@@ -27,7 +27,7 @@ Homepage = "https://github.com/Paszymaja/elicznik-tauron"
 Repository = "https://github.com/Paszymaja/elicznik-tauron"
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.0.0"]
+mcp = ["mcp>=2.0.0,<3"]
 
 [build-system]
 requires = ["hatchling"]

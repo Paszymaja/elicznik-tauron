@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import ssl
 from pathlib import Path
@@ -125,8 +126,11 @@ def save_cookies(session: requests.Session, session_file: Path) -> None:
     if not cookies:
         return
     try:
-        with open(session_file, "w") as f:
+        # The session file holds live auth cookies — keep it owner-readable only.
+        fd = os.open(session_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
             json.dump(cookies, f, indent=2)
+        os.chmod(session_file, 0o600)
     except OSError:
         # Session caching is best-effort (e.g. read-only containers); a failed
         # write must not break an otherwise successful login.

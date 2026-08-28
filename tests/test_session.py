@@ -156,6 +156,17 @@ def test_save_cookies_writes_list(tmp_path):
     ]
 
 
+def test_save_cookies_restricts_permissions(tmp_path):
+    from requests.cookies import RequestsCookieJar
+
+    s = FakeSession([])
+    s.cookies = RequestsCookieJar()
+    s.cookies.set("PHPSESSID", "abc", domain="elicznik.tauron-dystrybucja.pl")
+    f = tmp_path / "session.json"
+    save_cookies(s, f)
+    assert (f.stat().st_mode & 0o777) == 0o600
+
+
 def test_authenticated_session_reuses_valid_cookies(tmp_path, monkeypatch):
     from requests.cookies import RequestsCookieJar
 
