@@ -145,6 +145,33 @@ To build the image locally:
 docker build -t elicznik-tauron .
 ```
 
+## Contract check
+
+Tauron's API is undocumented and can change without notice. `contract-check`
+probes the parts of the API this project depends on and reports, structurally,
+whether each still behaves as expected:
+
+```bash
+uv run elicznik contract-check
+```
+
+It verifies (in order): the Keycloak login flow, the metering-point list, the
+hourly CSV export, the chart API, the register-readings API, and the normalized
+readings — and exits non-zero if any check fails.
+
+**Privacy:** the output contains only check names and pass/fail flags (plus a
+generic structural reason on failure). It never prints metering-point
+identifiers, addresses, usernames, or energy values, so it's safe to run in a
+public CI pipeline.
+
+### Scheduled CI
+
+The `.github/workflows/contract-check.yml` workflow runs `contract-check` weekly
+(Monday 08:00 UTC) and on demand (`workflow_dispatch`), using the
+`ELICZNIK_USERNAME` / `ELICZNIK_PASSWORD` repository secrets. On failure it
+opens (or comments on) a `contract-check` GitHub issue so a Tauron API change
+is surfaced without leaking any data.
+
 ## Development
 
 ```bash

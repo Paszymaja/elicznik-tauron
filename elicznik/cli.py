@@ -9,6 +9,7 @@ import requests
 
 from .api import ElicznikApi, METRICS
 from .config import Config
+from .contract import render, run_contract_checks
 from .session import LoginError, authenticated_session
 
 RESOLUTIONS = ["hour", "day", "month", "year"]
@@ -65,6 +66,12 @@ def _cmd_readings(cfg: Config, args) -> int:
     return 0
 
 
+def _cmd_contract_check(cfg: Config, args) -> int:
+    results = run_contract_checks(cfg)
+    print(render(results))
+    return 0 if all(ok for _, ok, _ in results) else 1
+
+
 def _emit(rows, fmt: str) -> None:
     if fmt == "json":
         print(json.dumps(
@@ -102,6 +109,8 @@ def main(argv=None) -> int:
 
     sub.add_parser("meters", help="list available metering points")
 
+    sub.add_parser("contract-check", help="verify the Tauron API contract is intact")
+
     p_energy = sub.add_parser("energy", help="energy data for a date range")
     p_energy.add_argument("--metric", choices=sorted(METRICS), default="consumption")
     p_energy.add_argument("--resolution", choices=RESOLUTIONS, default="hour")
@@ -131,6 +140,8 @@ def main(argv=None) -> int:
             return _cmd_energy(cfg, args)
         if args.command == "readings":
             return _cmd_readings(cfg, args)
+        if args.command == "contract-check":
+            return _cmd_contract_check(cfg, args)
     except (LoginError, requests.RequestException, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

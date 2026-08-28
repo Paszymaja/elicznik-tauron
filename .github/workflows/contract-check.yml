@@ -1,0 +1,69 @@
+name: Tauron contract check
+
+on:
+  schedule:
+    # Weekly, Monday 08:00 UTC.
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run contract check
+        id: check
+        continue-on-error: true
+        env:
+          ELICZNIK_USERNAME: ${{ secrets.ELICZNIK_USERNAME }}
+          ELICZNIK_PASSWORD: ${{ secrets.ELICZNIK_PASSWORD }}
+        run: uv run elicznik contract-check 2>&1 | tee contract-check.txt
+
+      - name: Open issue on failure
+        if: steps.check.outcome == 'failure'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            let output = '';
+            try { output = fs.readFileSync('contract-check.txt', 'utf8'); } catch (e) {}
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const body = `The scheduled Tauron eLicznik contract check failed.\n\n\`\`\`\n${output}\n\`\`\`\n\nRun: ${runUrl}`;
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'contract-check',
+            });
+            if (issues.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: 'Tauron eLicznik contract check failed',
+                body,
+                labels: ['contract-check'],
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issues[0].number,
+                body: `Still failing as of run ${runUrl}\n\n\`\`\`\n${output}\n\`\`\``,
+              });
+            }
+
+      - name: Mark job as failed
+        if: steps.check.outcome == 'failure'
+        run: exit 1
